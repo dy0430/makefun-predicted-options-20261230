@@ -20,7 +20,7 @@ const UNDERLYINGS = [
 ];
 const TARGET_FRAC = 0.01;
 const MIN_INTERVAL_MS = 240000;
-const MAX_ORDERS_DAY = 16;
+const MAX_ORDERS_DAY = 32;
 const ROTATE_MS = 5 * 3600000;
 const BOT_SCRIPT_URL = import.meta.url;
 const BOT_SCRIPT_DIR = dirname(fileURLToPath(BOT_SCRIPT_URL));
