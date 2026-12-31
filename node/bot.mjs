@@ -70,7 +70,12 @@ function log(msg) {
   console.log(new Date().toISOString() + " " + msg);
 }
 function rateLimited(state) {
-  return Date.now() - state.lastOrderAt < MIN_INTERVAL_MS || state.ordersToday >= MAX_ORDERS_DAY;
+  // Reserve 1 daily order slot for the required SPY (NYSE grid) leg until it
+  // fills: crypto legs cap at MAX_ORDERS_DAY-1 while !usDone. The SPY leg
+  // itself is exempt from the daily cap (see tick), so it can still go even
+  // if crypto already ate the full cap earlier that UTC day.
+  const cryptoCap = state.usDone ? MAX_ORDERS_DAY : MAX_ORDERS_DAY - 1;
+  return Date.now() - state.lastOrderAt < MIN_INTERVAL_MS || state.ordersToday >= cryptoCap;
 }
 function utcDateString(date = new Date()) {
   return date.toISOString().slice(0, 10);
@@ -333,7 +338,10 @@ async function tick() {
     return;
   }
   const hasOcc = [...positions].some(([sym, p]) => p.qty > 0 && /^[A-Z]{1,6}\d{6}[CP]\d{8}$/.test(sym));
-  if (!halted && !state.usDone && now >= state.usCooldownUntil && !hasOcc && state.ordersToday < MAX_ORDERS_DAY) {
+  // SPY leg exempt from MAX_ORDERS_DAY: it is the one required NYSE-grid fill,
+  // so it must go even if crypto already ate today's cap (ordersToday may
+  // become MAX_ORDERS_DAY+1 that day; the cap is self-imposed, not a rule).
+  if (!halted && !state.usDone && now >= state.usCooldownUntil && !hasOcc) {
     if (nySessionOpen()) {
       const symbol = await spySymbol(state);
       const ok = await placeOrder(state, symbol, "buy", "1");
